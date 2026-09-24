@@ -133,11 +133,15 @@ re-laid out when the window is resized, when a size-affecting property changes, 
 call `InvalidateLayout()`. Every element can also report its minimum width, the narrowest it can be laid out at
 without its content overflowing (wrapping text at its longest word, stretched and star-sized parts at what they
 contain); the player's resize grip uses it, so a window never gets narrower than its content allows.
+Given less than their natural width, controls shrink instead of overflowing: buttons, checkboxes, dropdowns and
+single-line labels shrink their text to 70 % and then cut it off with "...", dropdowns and sliders take the width
+they are given up to their default (300 / 192), text inputs keep their caret end visible, rows with `Wrap` flow onto
+new lines, and a long menu title is cut off with "..." so its banner is never wider than the window.
 
 | Container       | Created with                                                       | Behaviour                                                                                                                                                                                                       |
 |-----------------|--------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `IUIStack`      | `AddStack(parent, id, horizontal, spacing)`                        | Row or column with `Spacing` between children; `Alignment` is the default cross-axis alignment.                                                                                                                 |
-| `IUIGrid`       | `AddGrid(parent, id, columns, rows)`                               | Rows and columns from track strings; children choose a cell with `Row`, `Column`, `RowSpan`, `ColumnSpan`. `ColumnSpacing` / `RowSpacing` add gaps.                                                             |
+| `IUIStack`      | `AddStack(parent, id, horizontal, spacing)`                        | Row or column with `Spacing` between children; `Alignment` is the default cross-axis alignment. A row with `Wrap` starts a new line when the next child doesn't fit.                                                                                                                 |
+| `IUIGrid`       | `AddGrid(parent, id, columns, rows)`                               | Rows and columns from track strings; children choose a cell with `Row`, `Column`, `RowSpan`, `ColumnSpan`. `ColumnSpacing` / `RowSpacing` add gaps. Auto columns get their content's natural width when there is room and wrap their text when there isn't; star columns share what is left and their content is measured at the final column width.                                                             |
 | `IUIPanel`      | `AddPanel(parent, id, drawBox, padding)`                           | Optional 9-slice box plus padding; children overlap and fill the padded area.                                                                                                                                   |
 | `IUICanvas`     | `AddCanvas(parent, id)`                                            | Pixel-exact escape hatch: children are placed at their own `X` / `Y`.                                                                                                                                           |
 | `IUIScrollView` | `AddScrollView(parent, id, viewportHeight)`                        | Clips its content to `ViewportHeight` and scrolls it vertically with a scrollbar (arrows, draggable thumb) and the mouse wheel. `ScrollOffset`, `MaxScroll`, `ScrollStep`, `ScrollTo`, `ScrollBy`, `OnScroll`.   |
@@ -448,7 +452,8 @@ A custom component can embed built-in elements the same way. The `AddCustom(pare
 overload calls `build` once with a container (`"<id>.host"`, a column) the component owns; the framework lays out,
 draws, focuses and hit-tests those children like any others. The implementation draws first (its chrome), then the
 host's children; the element measures as the larger of the two, or as the host alone when the implementation
-returns `Vector2.Zero` from `Measure`:
+returns `Vector2.Zero` from `Measure`. Its minimum width is likewise the larger of the implementation's
+`MinimumWidth` and the host's (a pure frame like `FrameBox` returns 0):
 
 ```csharp
 // FrameBox : IUICustomComponent draws a vanilla 9-slice frame and returns Vector2.Zero from Measure

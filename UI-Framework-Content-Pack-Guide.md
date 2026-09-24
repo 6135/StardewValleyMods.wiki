@@ -134,7 +134,7 @@ are the C# API's names, and every field that takes a value also takes an express
 
 | Type                                                        | Type-specific fields                                                                       |
 |-------------------------------------------------------------|--------------------------------------------------------------------------------------------|
-| `Stack`                                                     | `Horizontal`, `Spacing`, `Alignment`                                                       |
+| `Stack`                                                     | `Horizontal`, `Spacing`, `Alignment`, `Wrap` (a row flows onto new lines when it runs out of width) |
 | `Grid`                                                      | `Columns`, `Rows` (track strings: `"auto, *, 120"`), `ColumnSpacing`, `RowSpacing`          |
 | `Panel`                                                     | `DrawBox`, `Padding`                                                                       |
 | `Canvas`                                                    | children use `X`, `Y`                                                                      |
@@ -334,7 +334,8 @@ and `"As": "fruit"` adds the name `fruit` (plus `fruitIndex`); nested collection
 Item values expose members too (`row.item.displayName`).
 
 - **`Repeat`** (`{ "Repeat": "menu.items", "As": "it", "Horizontal": true, "Children": [ ... ] }`) builds its
-  children once per row, non-virtualized (ids `<repeat>.<n>.<child>`); use it for short lists and nested layouts.
+  children once per row, non-virtualized (ids `<repeat>.<n>.<child>`); use it for short lists and nested layouts. It is
+  a stack, so `Horizontal`, `Spacing` and `Wrap` apply (a horizontal `Repeat` with `Wrap` flows into a grid of tiles).
 - **`List`** is virtualized: `Source`, `RowTemplate` (the elements of one row), `RowHeight`, `VisibleRows`,
   `Selectable`, `BindSelected` (a state value holding the selected index, two-way), `OnValueChanged` (`event.index`,
   `event.row`) and `OnScroll`. Row elements are built under the row container's id (`list.row3.name`), never the

@@ -115,8 +115,8 @@ Every framework window can be adjusted by the player (unless the mod that owns i
 - **Move** it by dragging its title banner or the top border of the box.
 - **Collapse** it to its title strip with the arrow button next to the close button; click again to expand.
 - **Resize** a window by dragging the dotted grip in the bottom-right corner. It gets narrower until its content
-  can't shrink any further (text wraps, wide columns shrink), and shorter down to a few rows; content that no longer
-  fits scrolls. Windows with a fixed size always have the grip; windows that fit their content have it only when the mod
+  can't shrink any further (text wraps, rows of buttons move onto a second line, wide columns shrink, long button
+  and label text is shortened with "..."), and shorter down to a few rows; content that no longer fits scrolls. Windows with a fixed size always have the grip; windows that fit their content have it only when the mod
   allows it.
 - Interactive HUD widgets (small overlays some mods draw during play) can be dragged the same way.
 
@@ -147,9 +147,12 @@ ones slide up when a newer one arrives. They stay visible on top of menus.
 - Content pack authors: `ShowOverMenus` keeps a HUD widget visible on top of open menus; named tooltips
   (`Owners` > `Tooltips`, used with `{ "From": "name" }`); an image's `Sprite` can change per row (`${row.sprite}`).
 - Players: resizing a window now lets it get narrower down to what its content needs; before, a window with
-  stretched content (grids, full-width rows) could not be made narrower at all.
+  stretched content (grids, full-width rows) could not be made narrower at all. Grabbing the resize grip no longer
+  enlarges a window on its own. In narrow windows, rows of buttons move onto a second line, form labels wrap
+  instead of pushing controls past the edge, long button, dropdown and title text is shortened with "...", and
+  lists and data grids no longer draw outside their box.
 - Mod authors: `Resizable` (C# and data, default off) lets players resize a window that fits its content, not just
-  fixed-size ones; `IUICustomComponent.MinimumWidth` (new, required) reports a custom component's narrowest width; `IUIHud.ShowOverMenus`; `ImportData` / `ImportDataFile` build the menus before returning, so
+  fixed-size ones; `IUICustomComponent.MinimumWidth` (new, required) reports a custom component's narrowest width; `Wrap` on stacks (C# `IUIStack.Wrap`, data `"Wrap": true` on `Stack` / `Repeat` / `Outlet`) lets a row flow onto new lines; `IUIHud.ShowOverMenus`; `ImportData` / `ImportDataFile` build the menus before returning, so
   `GetMenu` and `BindToggleHotkey` work right after the import. `ImportDataFile` now takes a full path
   (`Path.Combine(helper.DirectoryPath, "assets/ui.json")`); relative paths are no longer resolved.
 - Fixes: framework trigger actions no longer report "failed" after they succeeded (buttons stopped responding after

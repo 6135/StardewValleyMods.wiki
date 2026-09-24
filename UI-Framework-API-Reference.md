@@ -150,6 +150,7 @@ padded area):
 | `bool Horizontal`   | Row (`true`) or column (`false`).                                     |
 | `int Spacing`       | Gap between children in UI pixels.                                    |
 | `UIAlign Alignment` | Default cross-axis alignment for children that did not set their own. |
+| `bool Wrap`         | Rows only: start a new line when the next child doesn't fit the width, with `Spacing` between lines too (default `false`). A wrapping row is only as narrow as its widest child, so it never pins a window's minimum width. |
 
 `IUIGrid : IUIContainer` (rows and columns; track definitions are comma separated: `auto`, `120px` or `120`, `*`,
 `2*`; children pick a cell through `IUIElement.Row`, `Column` and the span properties):
@@ -658,7 +659,7 @@ v1.1 additions, in the order they appear in the file (a consumer's copy may incl
 | `string[] ListComposites()`                                                                                                                           | Names of every defined composite.                                                                     |
 | `void UndefineComposite(string name)`                                                                                                                 | Remove a composite this mod defined (definitions of other mods are left alone).                       |
 | `IUIComposite AddComposite(IUIContainer parent, string id, string compositeName, IUICompositeArgs args)`                                              | Instantiate a composite: a host container is added and the builder fills it; an unknown name leaves it empty (logged) until `Rebuild` after it was defined. |
-| `IUIElement AddCustom(IUIContainer parent, string id, IUICustomComponent implementation, Action<IUIContainer> build)`                                 | A custom component that embeds built-in elements: `build` runs once with a container (`"<id>.host"`) the component owns; the implementation draws first, the element measures as the larger of the two. |
+| `IUIElement AddCustom(IUIContainer parent, string id, IUICustomComponent implementation, Action<IUIContainer> build)`                                 | A custom component that embeds built-in elements: `build` runs once with a container (`"<id>.host"`) the component owns; the implementation draws first, the element measures (and reports its minimum width) as the larger of the two. |
 | `IUITooltip CreateTooltip()`                                                                                                                          | Create an empty rich tooltip builder; assign it to `IUIElement.RichTooltip`.                          |
 | `string[] ListThemes()`                                                                                                                               | Names of the themes defined in the `Mods/6135.UIFramework/Themes` asset (Content Patcher packs can add to it). |
 | `string ActiveTheme { get; }`                                                                                                                         | Name of the theme every framework menu currently uses.                                                |

@@ -39,7 +39,8 @@ draw hook and a `settings` model. The pack's **C# bridge** menu uses all of them
 Patcher data.
 
 **Demo menu (F10)**, with tabs built from a `Switch`. It fits its content but sets `"Resizable": true`, so you can
-resize it from the dotted grip in the bottom-right corner:
+resize it from the dotted grip in the bottom-right corner; its tab row and footer set `"Wrap": true`, so their
+buttons move onto new lines as you make it narrower:
 
 | Tab | Shows |
 |-----|-------|
