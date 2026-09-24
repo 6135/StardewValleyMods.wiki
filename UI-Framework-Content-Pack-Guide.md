@@ -92,7 +92,7 @@ unless a C# menu took its key.
 
 | Field(s)                                                                  | Meaning                                                                        |
 |---------------------------------------------------------------------------|--------------------------------------------------------------------------------|
-| `Title`, `Width`, `Height`, `ShowCloseButton`, `Modal`, `DimBackground`, `Anchor`, `X`, `Y`, `DrawBox`, `Padding`, `CloseOnEscape`, `PlayerLayout` | The `IUIMenuOptions` of the menu |
+| `Title`, `Width`, `Height`, `ShowCloseButton`, `Modal`, `DimBackground`, `Anchor`, `X`, `Y`, `DrawBox`, `Padding`, `CloseOnEscape`, `PlayerLayout`, `Resizable` | The `IUIMenuOptions` of the menu |
 | `Horizontal`, `Spacing`, `Alignment`                                      | The root stack                                                                 |
 | `DefaultButton`, `CancelButton`                                           | Element ids for Enter / Escape                                                 |
 | `Hotkey`                                                                  | A toggle keybind (`"LeftControl + F8"`)                                        |

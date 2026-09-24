@@ -114,8 +114,10 @@ Every framework window can be adjusted by the player (unless the mod that owns i
 
 - **Move** it by dragging its title banner or the top border of the box.
 - **Collapse** it to its title strip with the arrow button next to the close button; click again to expand.
-- **Resize** windows that have a fixed size by dragging the dotted grip in the bottom-right corner (it never gets
-  smaller than its content).
+- **Resize** a window by dragging the dotted grip in the bottom-right corner. It gets narrower until its content
+  can't shrink any further (text wraps, wide columns shrink), and shorter down to a few rows; content that no longer
+  fits scrolls. Windows with a fixed size always have the grip; windows that fit their content have it only when the mod
+  allows it.
 - Interactive HUD widgets (small overlays some mods draw during play) can be dragged the same way.
 
 Positions, sizes and collapsed states are stored in the save file (host player only; farmhands keep them for the
@@ -144,7 +146,10 @@ ones slide up when a newer one arrives. They stay visible on top of menus.
   shrinks (a line shown on hover, a tab switch). Hovering any part of a list or grid row shows the row's tooltip.
 - Content pack authors: `ShowOverMenus` keeps a HUD widget visible on top of open menus; named tooltips
   (`Owners` > `Tooltips`, used with `{ "From": "name" }`); an image's `Sprite` can change per row (`${row.sprite}`).
-- Mod authors: `IUIHud.ShowOverMenus`; `ImportData` / `ImportDataFile` build the menus before returning, so
+- Players: resizing a window now lets it get narrower down to what its content needs; before, a window with
+  stretched content (grids, full-width rows) could not be made narrower at all.
+- Mod authors: `Resizable` (C# and data, default off) lets players resize a window that fits its content, not just
+  fixed-size ones; `IUICustomComponent.MinimumWidth` (new, required) reports a custom component's narrowest width; `IUIHud.ShowOverMenus`; `ImportData` / `ImportDataFile` build the menus before returning, so
   `GetMenu` and `BindToggleHotkey` work right after the import. `ImportDataFile` now takes a full path
   (`Path.Combine(helper.DirectoryPath, "assets/ui.json")`); relative paths are no longer resolved.
 - Fixes: framework trigger actions no longer report "failed" after they succeeded (buttons stopped responding after

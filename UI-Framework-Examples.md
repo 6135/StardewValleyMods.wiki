@@ -38,7 +38,8 @@ draw hook and a `settings` model. The pack's **C# bridge** menu uses all of them
 `[CP] UI Framework Example/content.json` is a complete pack with **no C#**. Every menu below is plain Content
 Patcher data.
 
-**Demo menu (F10)**, with tabs built from a `Switch`:
+**Demo menu (F10)**, with tabs built from a `Switch`. It fits its content but sets `"Resizable": true`, so you can
+resize it from the dotted grip in the bottom-right corner:
 
 | Tab | Shows |
 |-----|-------|

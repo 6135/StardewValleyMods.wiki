@@ -130,7 +130,9 @@ milliseconds), `OnKey` and `OnScroll` are menu-level callbacks.
 
 Positions are never hard-coded. Every container measures its children and arranges them, and the whole tree is
 re-laid out when the window is resized, when a size-affecting property changes, when the tree changes, or when you
-call `InvalidateLayout()`.
+call `InvalidateLayout()`. Every element can also report its minimum width, the narrowest it can be laid out at
+without its content overflowing (wrapping text at its longest word, stretched and star-sized parts at what they
+contain); the player's resize grip uses it, so a window never gets narrower than its content allows.
 
 | Container       | Created with                                                       | Behaviour                                                                                                                                                                                                       |
 |-----------------|--------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -289,6 +291,7 @@ you only measure, draw and react:
 | Member                                            | Description                                                                                 |
 |---------------------------------------------------|---------------------------------------------------------------------------------------------|
 | `Vector2 Measure(Vector2 available)`              | Return the desired size given the available size.                                           |
+| `float MinimumWidth`                              | The narrowest width you can be drawn at without overflowing (return the desired width if you cannot shrink). Must not change state. |
 | `void Draw(SpriteBatch b, Rectangle bounds)`      | Draw with the absolute bounds already resolved (in the overlay pass when `WantsOverlay`).   |
 | `void Update(Rectangle bounds, double elapsedMs)` | Called every tick.                                                                          |
 | `bool OnClick(int x, int y, bool rightButton)`    | Return `true` if the click was handled (stops bubbling).                                    |
@@ -697,10 +700,12 @@ slide up when a newer one arrives. Toasts are drawn from `Display.RenderedHud` w
 
 ### Player-owned layout
 
-Windows are movable, collapsible and (when fixed-size) resizable by the player, and the result is saved per save
-file under the key `"<yourModId>/<menuId>"`. This needs no code; set `PlayerLayout = false` on the menu or its
-options to opt out, and call `ResetPlayerLayout(menu)` to drop the saved layout and restore the anchor / position /
-size you set. A saved position is applied when the menu opens (before `OnOpen`), so values you set in `OnOpen`
+Windows are movable, collapsible and resizable by the player, and the result is saved per save file under the key
+`"<yourModId>/<menuId>"`. This needs no code; set `PlayerLayout = false` on the menu or its options to opt out, and
+call `ResetPlayerLayout(menu)` to drop the saved layout and restore the anchor / position / size you set.
+Fixed-size windows (both `Width` and `Height` set) always get the resize grip. A window that fits its content only
+gets it with `Resizable = true` (default `false`); once the player resizes it, it keeps that size and scrolls its
+content, until `ResetPlayerLayout` (or `ui_layout_reset`) makes it fit its content again. A saved position is applied when the menu opens (before `OnOpen`), so values you set in `OnOpen`
 override it. Interactive HUD widgets save their dragged anchor offset under `"hud:<yourModId>/<hudId>"` the same way.
 
 ### Themes and accessibility
@@ -774,58 +779,6 @@ arguments), `ui_find <text>` (elements of the open menus whose id contains the t
 contributors), `ui_composites` (defined composite names), `ui_debug` (the simpler bounds-and-ids overlay) and
 `ui_pseudoloc`. The `LogCallbacks` config flag traces every callback the framework invokes with your mod id,
 element id and event name.
-
-### Headless testing
-
-`StardewUIFramework.Tests` (xUnit) runs the framework without the game through the harness in its `Testing/`
-folder, and shows how a consumer can test its own screens in CI:
-
-| Class               | Role                                                                                                                                                                                                                     |
-|---------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `TestHost`          | Installs fakes into the framework's services (monospace text measurement, a sound recorder, a fixed 1280x720 `Viewport`, a manual clock `NowMs` / `Advance`, an in-memory keyboard `Subscriber`) and creates a consumer context plus a `StardewUIApi` as `ModEntry` would (`Api`, consumer id `test.consumer`). `CreateBareMenu(id)` makes a chrome-less menu so bounds are easy to predict, `Layout(menu)` runs a layout pass, `Drive(menu)` returns an input driver, `Sounds` / `ClearSounds` inspect the cues played, `Config` is the `ModConfig` in effect. |
-| `InputDriver`       | Scripts input the way `MenuHost` feeds it from the game: `Hover`, `Click` / `RightClick` (return whether something handled it), `Drag`, `Scroll`, `Key(key, shift, ctrl)` (routed like `receiveKeyPress` and, for text inputs, also as the keyboard dispatcher would), `Type` (`'\b'` is a backspace), `Paste`, `Tick(elapsedMs)`; `Focused` / `Hovered` read the state. A layout pass runs before every action and again afterwards when the action dirtied it. |
-| `TreeSnapshot`      | `Render(menu)` lays the menu out and returns a deterministic text dump (type, id and bounds per line, indented by depth) for snapshot assertions; `Render(element)` dumps a subtree without a layout pass.                     |
-| `FakeTextMeasurer`  | The monospace `ITextMeasurer`: every character is 8 px wide (times the scale) and every line 16 px tall whatever the font; wrapping is greedy on spaces.                                                                    |
-| `GameAssemblies`    | Resolves the game, SMAPI and MonoGame assemblies from the game folder at run time (from the `GamePath` assembly metadata the project bakes in).                                                                            |
-
-Menus are never opened as `IClickableMenu`s in tests (`Game1.activeClickableMenu`'s setter needs `Game1.player`);
-the harness lays them out and drives them directly. The fakes live in the framework's static services, so the test
-assembly disables xUnit parallelization.
-
-```csharp
-[Fact]
-public void NumberInputStepsAndClamps()
-{
-    var host = new TestHost();
-    IUIMenu menu = host.CreateBareMenu("m");
-    double value = 5;
-    IUINumberInput number = host.Api.AddNumberInput(menu.Root, "n", () => value, v => value = v, 1, 28, 1, true);
-    InputDriver input = host.Drive(menu);
-
-    input.Click(number.Bounds.Center.X, number.Bounds.Center.Y);
-    Assert.True(number.IsFocused);
-    input.Key(Keys.Up);
-    Assert.Equal(6, value);
-    input.Type("9");                 // "69" clamps to 28
-    Assert.Equal(28, value);
-
-    Assert.Contains("NumberInput 'n'", TreeSnapshot.Render(menu));
-}
-```
-
-Run the suite from the repository root (the project references the game assemblies through ModBuildConfig, so
-`STARDEW_GAME_DIR` must point at the game folder exactly as for a build; the two properties stop ModBuildConfig from
-deploying or zipping the test assembly as a mod):
-
-```sh
-dotnet test StardewUIFramework.Tests -p:EnableModDeploy=false -p:EnableModZip=false
-```
-
-The harness is compiled into the test project and uses the framework's internals (`UIFramework.csproj` declares
-`InternalsVisibleTo("StardewUIFramework.Tests")`), so it is not yet a package a consumer can reference. To test your
-own screens the same way today, add your test classes to `StardewUIFramework.Tests` (they drive menus through
-`host.Api`, the same `IStardewUIApi` surface your mod uses), or copy `Testing/*.cs` into a test project of your own
-named `StardewUIFramework.Tests` with a project reference to `UIFramework.csproj`.
 
 ## Proxy rules
 

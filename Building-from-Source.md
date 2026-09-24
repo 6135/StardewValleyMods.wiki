@@ -28,14 +28,6 @@ immediately, and drops a release zip (`<mod name> <version>.zip`) into the proje
 > **Tip:** while the game is running it locks the mod's DLL, so the copy into `Mods` fails. Close the game first, or
 > build with `-p:EnableModDeploy=false -p:EnableModZip=false` to only compile.
 
-## Tests
-
-UI Framework has a headless xUnit suite (see [Headless testing](UI-Framework-CSharp-Guide#headless-testing)):
-
-```sh
-dotnet test StardewUIFramework.Tests -p:EnableModDeploy=false -p:EnableModZip=false
-```
-
 ## The UI Framework's API file
 
 `UIFrameworkExample` deliberately has **no** `ProjectReference` to the framework: it compiles against its own copy of
@@ -61,7 +53,6 @@ working directory, so run it from `StardewUIFramework/`.
 |--------|----------|
 | `ProfitCalculator/` | [Profit Calculator](Profit-Calculator): `main/` (calculator, accessors, builders, models), `main/ui/` (the C# side of the data screens), `assets/ui.json` (the screens), `apis/` (API copies). |
 | `StardewUIFramework/` | [UI Framework](UI-Framework), see below. |
-| `StardewUIFramework.Tests/` | xUnit tests: `Testing/` is the headless harness (`TestHost`, `InputDriver`, `TreeSnapshot`, `FakeTextMeasurer`, `GameAssemblies`), `Tests/` covers layout, routing, inputs, scrolling / lists and the developer tools. |
 | `UIFrameworkExample/` | The example C# mod (`ModEntry.cs`, `DemoSettings.cs`, `FrameBox.cs`, `VolumeGauge.cs`) with its own copy of the API file. |
 | `[CP] UI Framework Example/` | The example Content Patcher pack (see [UI Framework Examples](UI-Framework-Examples)). |
 | `[CP] Various Coal Ores + Extras/`, `[CP] Pizza Nodes/`, `[CP] Sweet Mines/`, `Adjustable Fertilizer/` | The Content Patcher packs. |

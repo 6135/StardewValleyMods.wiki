@@ -320,6 +320,7 @@ the menu.
 | `int Padding`          | Inner padding between the box border and the root container.       |
 | `bool CloseOnEscape`   | Escape (or the menu key) closes the menu (default `true`).         |
 | `bool PlayerLayout`    | Let the player move / collapse / resize the window (default `true`). |
+| `bool Resizable`       | Let the player resize the window even when it fits its content (default `false`; fixed-size windows are always resizable). |
 
 ## `IUIMenu`
 
@@ -354,6 +355,7 @@ A screen. Build its tree under `Root`, then `Open`.
 | `IUIElement Find(string id)`        | Find an element by id anywhere in the tree, or `null`.                                 |
 | `void SetPosition(int x, int y)`    | Move the menu (sets `Anchor` to `Explicit`).                                           |
 | `bool PlayerLayout`                 | Let the player move / collapse / resize the window; persists per save (default `true`, needs `DrawBox`). |
+| `bool Resizable`                    | Let the player resize the window even when it fits its content (default `false`, needs `PlayerLayout`). |
 
 ## Slot interfaces
 
