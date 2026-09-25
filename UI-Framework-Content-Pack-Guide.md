@@ -39,7 +39,7 @@ The [example pack](UI-Framework-Examples#the-content-pack-example) is a complete
          "Entries": {
            "{{ModId}}/hello": {
              "Title": "{{i18n:hello.title}}",
-             "Hotkey": "F10",
+             "Hotkey": "F6",
              "State": { "clicks": 0 },
              "Children": [
                { "Id": "text", "Label": "Clicked ${menu.clicks} times on day ${game.day}" },
@@ -139,16 +139,16 @@ are the C# API's names, and every field that takes a value also takes an express
 | `Panel`                                                     | `DrawBox`, `Padding`                                                                       |
 | `Canvas`                                                    | children use `X`, `Y`                                                                      |
 | `ScrollView`                                                | `ViewportHeight`, `ScrollStep`, `ShowScrollbar`, `OnScroll`                                |
-| `Slot`                                                      | `Horizontal`, `MaxHeight`, `MaxContributions` (an extension slot others contribute to)     |
+| `Slot`                                                      | `Horizontal`, `Wrap`, `MaxHeight`, `MaxContributions` (an extension slot others contribute to) |
 | `Spacer`                                                    | `Line` (draw a divider)                                                                    |
-| `Label`                                                     | `Text`, `Font`, `Color`, `Shadow`, `Wrap`, `TextAlign`, `Scale`, `RichText`, `OnLink`      |
-| `Button`                                                    | `Text`, `Font`, `Icon`, `IconScale`, `DrawBox`, `RichText`, `ClickSound`, `HoverSound`     |
+| `Label`                                                     | `Text`, `Font`, `Color`, `Shadow`, `Wrap`, `TextAlign`, `Scale`, `RichText`, `OnLink`, `Shrink`      |
+| `Button`                                                    | `Text`, `Font`, `Icon`, `IconScale`, `DrawBox`, `RichText`, `ClickSound`, `HoverSound`, `Shrink`     |
 | `Image`                                                     | `Sprite`, `Source`, `Scale`, `Tint`                                                        |
 | `ItemImage`                                                 | `Item` (id, item query or an expression giving an item), `Quality`, `Count`, `Stack`, `Scale`, `DrawShadow`, `Alpha`, `Tint` |
-| `Checkbox`                                                  | `Label`, `Value`, `Bind`, `ClickSound`, `OnValueChanged`                                   |
+| `Checkbox`                                                  | `Label`, `Value`, `Bind`, `ClickSound`, `OnValueChanged`, `Shrink`                                   |
 | `TextInput`                                                 | `Value`, `Bind`, `Placeholder`, `MaxLength`, `Texture`, `Validate`, `OnInvalid`, `OnValueChanged`, `OnSubmit` |
 | `NumberInput`                                               | `Value`, `Bind`, `Min`, `Max`, `Step`, `Clamp`, `Decimals`, `Texture`, `Validate`, `OnInvalid`, `OnValueChanged`, `OnSubmit` |
-| `Dropdown`                                                  | `Value`, `Bind`, `Choices`, `Labels`, `MaxVisible`, `ChoicesSource`, `ChoiceValue`, `ChoiceLabel`, `OnValueChanged`, `OnScroll` |
+| `Dropdown`                                                  | `Value`, `Bind`, `Choices`, `Labels`, `MaxVisible`, `ChoicesSource`, `ChoiceValue`, `ChoiceLabel`, `OnValueChanged`, `OnScroll`, `Shrink` |
 | `Slider`                                                    | `Value`, `Bind`, `Min`, `Max`, `Step`, `OnValueChanged`                                    |
 | `Switch`                                                    | `Switch` (an expression); children carry `Case`                                            |
 | `Repeat`, `List`, `DataGrid`                                | See [Collections](#collections)                                                            |
@@ -157,7 +157,7 @@ are the C# API's names, and every field that takes a value also takes an express
 
 **Every element** also takes `Condition` (a game state query, checked when the menu opens and on `_Refresh`; the
 element is hidden while it fails), `Visible`, `Enabled`, `Tooltip`, `TooltipTitle`, `RichTooltip`, `Tag`, `Sealed`,
-`AccessibleName`, `Margin` / `MarginLeft` / `MarginTop` / `MarginRight` / `MarginBottom`, `Width`, `Height`,
+`AccessibleName`, `Margin` / `MarginLeft` / `MarginTop` / `MarginRight` / `MarginBottom`, `Width`, `Height`, `MinWidth`, `MaxWidth`,
 `HorizontalAlign`, `VerticalAlign`, `X` / `Y` (in a canvas), `Row` / `Column` / `RowSpan` / `ColumnSpan` (in a grid),
 `Style`, `Class`, the events `OnClick`, `OnRightClick`, `OnHover`, `OnHoverEnd`, `OnFocus`, `OnBlur`, `Keys`, the
 structure fields `If`, `Case`, `With`, `Out`, the draw hooks `DrawExtra` / `DrawOverlay` and `Outlet`.

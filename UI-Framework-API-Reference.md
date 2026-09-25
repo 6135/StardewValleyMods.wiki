@@ -98,6 +98,7 @@ Common surface of every element in a menu tree.
 | `void SetMargin(int left, int top, int right, int bottom)`   | Set each margin.                                                                                        |
 | `int? Width`                                                 | Explicit width in UI pixels, or `null` for "size to content".                                           |
 | `int? Height`                                                | Explicit height in UI pixels, or `null` for "size to content".                                          |
+| `int? MinWidth`, `int? MaxWidth`                             | Bounds on the width when `Width` is not set (`null` = none). `MinWidth` wins when they conflict; the element can overflow its slot to honour it. |
 | `UIAlign HorizontalAlign`                                    | Horizontal alignment inside the slot given by the parent.                                               |
 | `UIAlign VerticalAlign`                                      | Vertical alignment inside the slot given by the parent.                                                 |
 | `int X`                                                      | X position, only used when the parent is an `IUICanvas`.                                                |
@@ -200,6 +201,7 @@ padded area):
 | Member              | Description                                             |
 |---------------------|---------------------------------------------------------|
 | `Func<string> Text` | Text, evaluated every frame.                            |
+| `bool Shrink`       | Single-line only: may shorten its text with "..." to fit a narrow space (default `false`). |
 | `UIFont Font`       | Font.                                                   |
 | `Color? Color`      | Text color (`null` = style / theme).                    |
 | `bool Shadow`       | Draw with a shadow.                                     |
@@ -223,6 +225,7 @@ padded area):
 | Member                  | Description                                                    |
 |-------------------------|----------------------------------------------------------------|
 | `Func<string> Text`     | Button text.                                                   |
+| `bool Shrink`           | May shorten its text with "..." to fit a narrow space (default `false`). |
 | `UIFont Font`           | Font.                                                          |
 | `Texture2D Icon`        | Optional icon texture.                                         |
 | `Rectangle? IconSource` | Source rectangle of the icon.                                  |
@@ -237,6 +240,7 @@ padded area):
 | Member                                 | Description                                  |
 |----------------------------------------|----------------------------------------------|
 | `bool Value`                           | Current state.                               |
+| `bool Shrink`                          | May shorten its label with "..." to fit a narrow space (default `false`). |
 | `Func<string> Label`                   | Optional text drawn to the right of the box. |
 | `string ClickSound`                    | Sound cue on click.                          |
 | `Action<IUIValueEvent> OnValueChanged` | Raised when the state changes.               |
@@ -272,6 +276,7 @@ padded area):
 | Member                                 | Description                                                  |
 |----------------------------------------|--------------------------------------------------------------|
 | `int SelectedIndex`                    | Index of the selected choice.                                |
+| `bool Shrink`                          | May shorten the shown choice with "..." to fit a narrow space (default `false`; otherwise its minimum shows every choice whole). |
 | `string SelectedValue`                 | Value of the selected choice.                                |
 | `int MaxVisible`                       | Rows shown at once when open (the list scrolls beyond that, with a scroll indicator). |
 | `bool IsOpen`                          | Whether the list is open.                                    |
@@ -367,6 +372,7 @@ contributions and `VisiblePredicate`, if any, returns true):
 | Member                         | Description                                                                    |
 |--------------------------------|--------------------------------------------------------------------------------|
 | `bool Horizontal`              | Layout hint: lay contributions out in a row instead of a column (default `false`). |
+| `bool Wrap`                    | With `Horizontal`: contributions flow onto new lines when they don't fit (default `false`). |
 | `int? MaxHeight`               | Layout hint: cap the slot's measured height in UI pixels (`null` = unlimited).  |
 | `Func<bool> VisiblePredicate`  | Evaluated every tick; `false` hides the slot (`null` = always visible).         |
 | `int MaxContributions`         | Most contributions accepted, in priority order (0 = unlimited).                 |

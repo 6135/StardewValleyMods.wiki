@@ -133,10 +133,13 @@ re-laid out when the window is resized, when a size-affecting property changes, 
 call `InvalidateLayout()`. Every element can also report its minimum width, the narrowest it can be laid out at
 without its content overflowing (wrapping text at its longest word, stretched and star-sized parts at what they
 contain); the player's resize grip uses it, so a window never gets narrower than its content allows.
-Given less than their natural width, controls shrink instead of overflowing: buttons, checkboxes, dropdowns and
-single-line labels shrink their text to 70 % and then cut it off with "...", dropdowns and sliders take the width
-they are given up to their default (300 / 192), text inputs keep their caret end visible, rows with `Wrap` flow onto
-new lines, and a long menu title is cut off with "..." so its banner is never wider than the window.
+By default nothing loses text to make room: buttons, checkboxes, dropdowns and single-line labels report their whole
+text as their minimum, so a window gets narrower only through text that wraps, rows with `Wrap` that flow onto new
+lines, grids sharing their columns, and sliders / text inputs taking less room. Set `Shrink` on a button, checkbox,
+dropdown or label to let it shorten its text with "..." instead. `MinWidth` / `MaxWidth` on any element bound its width
+(a fixed `Width` wins over both; `MinWidth` wins over `MaxWidth`). If a window is physically narrower than its
+content (a small screen), text still shrinks to 70 % and then ends in "..." rather than overflowing, and a long menu
+title is cut off with "..." so its banner is never wider than the window.
 
 | Container       | Created with                                                       | Behaviour                                                                                                                                                                                                       |
 |-----------------|--------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
