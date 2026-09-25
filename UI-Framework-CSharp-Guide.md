@@ -13,8 +13,10 @@ screens in JSON and offer code to data by name ([C# bridge](UI-Framework-Content
 2. Declare the dependency in your `manifest.json`:
 
    ```json
-   "Dependencies": [ { "UniqueID": "6135.UIFramework", "MinimumVersion": "1.1.0", "IsRequired": true } ]
+   "Dependencies": [ { "UniqueID": "6135.UIFramework", "MinimumVersion": "1.8.0", "IsRequired": true } ]
    ```
+
+   Set `MinimumVersion` to the framework version you build against (see [Versioning](#versioning)).
 
 3. Request the API once the game has launched:
 
@@ -80,13 +82,13 @@ public class ModEntry : Mod
 }
 ```
 
-The [example mod](https://github.com/6135/StardewValleyMods/blob/master/UIFrameworkExample/ModEntry.cs) (see [UI Framework Examples](UI-Framework-Examples#the-c-example)) goes further: a two-column form with one of
+The [example mod](https://github.com/6135/StardewValleyMods/blob/master/UIFrameworkExample/DemoMenu.cs) (see [UI Framework Examples](UI-Framework-Examples#the-c-example)) goes further: a two-column form with one of
 every input type, a virtualized list with selection, a custom-drawn component
-([`VolumeGauge.cs`](https://github.com/6135/StardewValleyMods/blob/master/UIFrameworkExample/VolumeGauge.cs)), OK/Close buttons and a `ui_demo` console command, plus
-one demo per v1.1 feature: a composite "money field" and a hand-drawn frame around built-in checkboxes
+([`VolumeGauge.cs`](https://github.com/6135/StardewValleyMods/blob/master/UIFrameworkExample/VolumeGauge.cs)), OK/Close buttons and a `uiex_demo` console command, plus
+one demo per feature: a composite "money field" and a hand-drawn frame around built-in checkboxes
 ([`FrameBox.cs`](https://github.com/6135/StardewValleyMods/blob/master/UIFrameworkExample/FrameBox.cs)), an extension slot the mod contributes to itself, a sortable
 data grid, a rich-text header and a rich tooltip, signals bound to the form inputs, a Save / Cancel / Undo / Redo
-form generated from [`DemoSettings.cs`](https://github.com/6135/StardewValleyMods/blob/master/UIFrameworkExample/DemoSettings.cs), a draggable HUD widget (`ui_hud`)
+form generated from [`DemoSettings.cs`](https://github.com/6135/StardewValleyMods/blob/master/UIFrameworkExample/DemoSettings.cs), a draggable HUD widget (`uiex_hud`)
 and a theme dropdown. It compiles against the copied API file only. The samples in the sections below are adapted
 from it.
 
@@ -112,7 +114,7 @@ Menu chrome and placement come from `IUIMenuOptions` / the same properties on `I
 - `Title` (drawn on the vanilla scroll banner above the box), `DrawBox` (the vanilla dialogue box), `ShowCloseButton`.
 - `Width` / `Height`: fixed size, or `null` to fit the content. The result is clamped to the UI viewport.
 - `Anchor` (`Center` by default, or an edge / corner) or `Explicit` with `X` / `Y`; `SetPosition(x, y)` switches to
-  `Explicit`. While a menu is open, a centered axis keeps the position of its first layout (1.8): content that grows or
+  `Explicit`. While a menu is open, a centered axis keeps the position of its first layout: content that grows or
   shrinks (a line shown on hover, a tab switch) extends the window from where it is instead of re-centering it under
   the cursor. It is centered again when it reopens, the game window is resized or its position properties change.
 - `Modal` (default `true`). When it is `false`, a click outside the box closes the menu.
@@ -209,7 +211,7 @@ Routing of a click:
 2. The deepest visible, enabled element under the cursor is the target (scroll views only hit inside their
    viewport). A target you keep typing into or navigating (text and number inputs, data grids, custom components
    with `WantsFocus`) takes keyboard focus; clicking anything else clears focus. Click-once controls (buttons,
-   checkboxes, dropdowns, sliders) do their job on the click and do not keep focus (1.8), so they are not left
+   checkboxes, dropdowns, sliders) do their job on the click and do not keep focus, so they are not left
    highlighted and one Escape still closes the menu. Tab, arrows and the gamepad still move focus onto them.
 3. The event is delivered to the target, then bubbles to each ancestor until someone sets `IUIEvent.Handled = true`
    (buttons, checkboxes, dropdowns and custom components that return `true` from `OnClick` mark their own clicks
@@ -231,10 +233,13 @@ The menu draws in two passes: the tree in order, then an overlay pass for anythi
 siblings (an open dropdown list, `OnDrawOverlay` callbacks, custom components with `WantsOverlay`). Overlay elements
 also get first pick at input. Only one dropdown is open at a time; opening another closes the first. Dropdowns show
 `MaxVisible` rows and scroll beyond that; the open list is clamped to the screen. When there are more choices than
-`MaxVisible`, the open list shows a compact scroll indicator on its right edge (1.2): up / down arrows, dimmed at
+`MaxVisible`, the open list shows a compact scroll indicator on its right edge: up / down arrows, dimmed at
 either end, and a thumb sized to the visible share of the list. Clicking an arrow scrolls one row and clicking the
 track jumps there. Tooltips are suppressed while a
-popup is open.
+popup is open. A list opened with the mouse holds keyboard focus only while it is open and gives it back when it
+closes, so one Escape still closes the menu afterwards. A dropdown's own `OnKey` runs before its built-in arrow /
+Enter handling, and while closed it picks up a choices delegate that returns a different array (the selected value
+is kept when it still exists).
 
 ### Focus, keyboard and gamepad navigation
 
@@ -267,7 +272,7 @@ value goes back to the config default). It is drawn with the vanilla `IClickable
 with icons, item rows, money or colored lines, set `RichTooltip` instead (see
 [Rich text and rich tooltips](#rich-text-and-rich-tooltips)).
 
-Tooltips are inherited (1.8): an element without one shows its nearest ancestor's, so an image or label inside a
+Tooltips are inherited: an element without one shows its nearest ancestor's, so an image or label inside a
 data grid row shows the row's tooltip, and a tooltip on a stack covers everything in it. Moving the cursor between
 elements that share a tooltip does not restart the delay.
 
@@ -320,7 +325,10 @@ described under [Composites](#composites).
 `UnregisterHotkey(id)` removes it. `BindToggleHotkey(menu, keybindList)` opens or closes a menu with one key; pass an
 empty string to unbind. Keybind lists use SMAPI's `KeybindList` string syntax, so you can feed values straight from
 your Generic Mod Config Menu settings: `"F9"`, `"LeftControl + F8"`, `"LeftControl + F8, LeftShift + F9"`. An invalid
-string is logged as a warning and ignored.
+string is logged as a warning and removes the binding registered under that id. Hotkeys do not fire while the player
+is typing (chat, a vanilla text box or a framework text input). A toggle hotkey looks its menu up when the key is
+pressed and is dropped when that menu is destroyed or replaced (`DestroyMenu`, or `CreateMenu` with the same id), so
+bind it again after re-creating a menu.
 
 ### Extension slots and screen context
 
@@ -397,7 +405,8 @@ throws is logged and muted.
 
 A composite is a subtree packaged under a global name so that *any* mod can instantiate it without sharing an
 assembly; the framework is the only DLL anyone references. Define it once with `DefineComposite(name, build)`
-(convention: `"<ModId>.<Name>"`; defining an existing name replaces it, `UndefineComposite` removes one of yours,
+(prefix the name with your mod id: `"<ModId>.<Name>"`; defining one of your own names again replaces it, a name
+another mod defined is refused with a warning, `UndefineComposite` removes one of yours,
 `HasComposite` / `ListComposites` query the registry, `ui_composites` prints it). The builder receives an
 `IUICompositeHost` (the container it fills, laid out as a column) and an `IUICompositeArgs` bag:
 
@@ -477,8 +486,8 @@ Labels and buttons parse a small markup language when `RichText = true` (default
 | Markup                                   | Effect                                                                                                    |
 |------------------------------------------|-----------------------------------------------------------------------------------------------------------|
 | `[b]...[/b]`                             | Bold (drawn with `Utility.drawBoldText`).                                                                 |
-| `[color=#RRGGBB]...[/color]`             | Colored span; `#RRGGBBAA` is accepted too.                                                                |
-| `[color=red]...[/color]`                 | Named colors: `red`, `green`, `blue`, `gray` / `grey`, `white`, `black`, `yellow`, `orange`, `purple`.    |
+| `[color=#RRGGBB]...[/color]`             | Colored span; `#RRGGBBAA` and `R,G,B[,A]` are accepted too.                                               |
+| `[color=red]...[/color]`                 | Any XNA color name (`red`, `yellow`, `orange`, `Wheat`...; the same names data and theme color fields take), plus `grey`. |
 | `[icon=(O)24]`                           | Inline sprite of a vanilla item, by qualified item id.                                                    |
 | `[link=name]...[/link]`                  | Clickable span (blue, orange while hovered, underlined); labels raise `OnLink` with `name`.                |
 | `[[` / `]]`                              | Literal `[` / `]`.                                                                                        |
@@ -666,9 +675,7 @@ public sealed class DemoSettings
     public bool Pets { get; set; } = true;
 
     [Section("Game")]
-    [Tooltip("0-100")]
-    public double Volume { get; set; } = 50;
-
+    [Tooltip("How hard the farm is: Easy to VeryHard.")]
     public Difficulty Difficulty { get; set; } = Difficulty.Normal;
 
     public string? ValidateFarmName(string value) =>
@@ -699,7 +706,7 @@ box behind the content (`DrawBox`, `Opacity`). It hides itself while any menu is
 vanilla HUD is hidden, plus whenever `Visible` is false or `ShowWhen` returns false. With `Interactive = true` it
 receives hover and clicks while no menu is open (the game only loses a click that an element handled) and the player
 can drag it; the offset is saved with the game. HUD widgets never take keyboard focus, so text inputs in them are
-display-only. `OnUpdate` runs every tick while shown.
+display-only. `OnUpdate` runs once per game tick while shown (once in total, not once per split-screen player).
 
 `ShowToast(text)`, `ShowToast(text, durationMs)` and `ShowToastWithIcon(text, icon, source, durationMs)` queue
 notifications in the bottom-left corner: at most five are shown, each fades in and out over 200 ms and older ones
@@ -715,6 +722,29 @@ Fixed-size windows (both `Width` and `Height` set) always get the resize grip. A
 gets it with `Resizable = true` (default `false`); once the player resizes it, it keeps that size and scrolls its
 content, until `ResetPlayerLayout` (or `ui_layout_reset`) makes it fit its content again. A saved position is applied when the menu opens (before `OnOpen`), so values you set in `OnOpen`
 override it. Interactive HUD widgets save their dragged anchor offset under `"hud:<yourModId>/<hudId>"` the same way.
+
+### Split-screen
+
+One `IUIMenu` serves every split-screen player: its tree, options and callbacks are shared, but it is open per
+screen. `IsOpen`, `Open`, `Close`, `OpenMenu` / `CloseMenu` / `IsOpen(id)` and toggle hotkeys act on the player whose
+screen is current, so each player opens and closes the menu on their own, and hover, focus, open popups and the
+collapsed state are per player too. A HUD widget is shown or hidden per screen (a menu open, an event) and is hovered
+and dragged per player; its `OnUpdate` runs once per game tick, not once per player.
+
+Your delegates run on the screen that draws or raises them, so keep per-player data in a `PerScreen<T>` and read its
+`.Value` there:
+
+```csharp
+private readonly PerScreen<CropSettings> settings = new(() => new CropSettings());
+private readonly PerScreen<List<CropRow>> rows = new(() => new List<CropRow>());
+
+ui.ExposeModelSource("settings", () => settings.Value);        // resolved at every read: each player's own object
+ui.ExposeRows("rows", () => rows.Value.Cast<object>().ToArray()); // read on the screen that shows the rows
+ui.RegisterCommand("recalc", call => rows.Value = Calculate(settings.Value)); // commands run on the calling screen
+```
+
+`ExposeModel(name, object)` shares one object between every player; use `ExposeModelSource` when each player needs
+their own.
 
 ### Themes and accessibility
 
@@ -758,8 +788,9 @@ before a translation exists. Nothing in your code changes: the transformation ha
 ### Inspector and debug console
 
 The inspector is a devtools-style overlay for framework menus. Toggle it with the `ui_inspect` console command or
-the `InspectorHotkey` keybind (`F10` by default, configurable in GMCM) while a framework menu is open. While it is
-on, the menu stops routing input and instead:
+the `InspectorHotkey` keybind (`F10` by default, configurable in GMCM); the hotkey only works while a framework menu
+is open. The inspector is per split-screen player: one player inspecting leaves the other player's menus alone. While
+it is on, the menu stops routing input and instead:
 
 - every element's bounds are outlined (containers blue, leaves green, the inspected element orange with a
   translucent fill), margins are drawn as tinted bands and grid tracks as dotted lines;
@@ -808,13 +839,7 @@ API:
 
 ## Versioning
 
-`IStardewUIApi.ApiVersion` returns a semantic version string (currently `1.8.0`; v1.3 to v1.5 added data-driven UIs without changing the C# API, v1.6 added the `// BEGIN DATA` regions, v1.7 added cross-mod data without changing the C# API, v1.8 added `IUIHud.ShowOverMenus`). Members are only ever **added**,
-never renamed or removed: additive changes bump the minor version, and a breaking change would ship as a new
-`IStardewUIApi2` interface alongside the old one. A consumer's copy of the interface may be a subset of the
-framework's, so you can keep an older copy of `IStardewUIApi.cs` and only update it when you need new members. Set
-`MinimumVersion` in your manifest to the framework version that introduced the members you use: everything under
-"v1.1 additions" in the API file (the `// BEGIN <FEATURE> members` / `types` regions and the `// SLOTS`,
-`// RICHTEXT`, `// THEME`, `// HUD` tagged members at the end of `IUIElement`, `IUILabel`, `IUIButton`,
-`IUIMenuOptions` and `IUIMenu`) needs `1.1.0`, and the `// BEGIN ITEMIMAGE` regions plus `IUITooltip.ItemInstance`
-(v1.2) need `1.2.0`, the `// BEGIN DATA` regions (v1.6) need `1.6.0`, and the `// HUDOVERMENUS` tagged member of `IUIHud` (v1.8) needs `1.8.0`; older copies of the file still work against
-newer versions.
+Set `MinimumVersion` in your manifest to the framework version you build against (currently `1.8.0`), the version
+your copy of `IStardewUIApi.cs` came with. `IStardewUIApi.ApiVersion` returns the installed framework's version (from
+its manifest). Members are only ever **added**, never renamed or removed: additive changes bump the minor version,
+and a breaking change would ship as a new `IStardewUIApi2` interface alongside the old one.

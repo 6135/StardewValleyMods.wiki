@@ -1,16 +1,16 @@
 # UI Framework: Examples
 
-Two example mods show every [UI Framework](UI-Framework) feature in action. They're for mod authors; players don't
+Two example mods show most [UI Framework](UI-Framework) features in action. They're for mod authors; players don't
 need them. Install both to see how C# and data work together.
 
 | Example | Built with | Open it |
 |---------|------------|---------|
-| **UI Framework Example** (`UIFrameworkExample/`) | C# | **F9**, or `ui_demo` in the console |
+| **UI Framework Example** (`UIFrameworkExample/`) | C# | **F9**, or `uiex_demo` in the console (once a save is loaded); **F7** or `uiex_items` for the item images screen |
 | **[CP] UI Framework Example** (`[CP] UI Framework Example/`) | Content Patcher JSON only | **F6**, or `ui_open 6135.UIFrameworkExample.CP/demo` |
 
 ## The C# example
 
-`UIFrameworkExample/ModEntry.cs` builds its demo menu entirely through the C# API. It compiles against its own copy
+[`UIFrameworkExample/DemoMenu.cs`](https://github.com/6135/StardewValleyMods/blob/master/UIFrameworkExample/DemoMenu.cs) builds its demo menu entirely through the C# API. It compiles against its own copy
 of `IStardewUIApi.cs` only, exactly like a third-party mod would.
 
 | Part | Shows |
@@ -25,7 +25,8 @@ of `IStardewUIApi.cs` only, exactly like a third-party mod would.
 | Signals | A summary label that updates from the day and season inputs. |
 | Settings form | A Save / Cancel / Undo / Redo form generated from `DemoSettings.cs` (`AddForm`). |
 | Theme row | A dropdown that switches the theme for every framework menu. |
-| HUD | A draggable HUD widget (`ui_hud` toggles it). |
+| HUD | A draggable HUD widget (`uiex_hud` toggles it). |
+| Item images (F7, `uiex_items`) | `ItemImageDemo.cs`: item images, overlays, the dropdown scroll indicator and `ItemInstance` tooltips. |
 
 It also hands code to data UIs by name: `VolumeGauge` and `FrameBox` as C# composites, a `greet` command, a `sparkle`
 draw hook and a `settings` model. The pack's **C# bridge** menu uses all of them.
@@ -52,13 +53,13 @@ buttons move onto new lines as you make it narrower:
 |--------|-------|
 | Settings | A data `Form` over `config.*` values, kept across saves. A Content Patcher patch reads them back through the `6135.UIFramework/State` token to edit the parsnip's description. |
 | About | Rich text, opened as a child menu by a trigger action. |
-| HUD (top left) | Your money and the demo's click count. It stays visible over menus (`ShowOverMenus`). Toggle it with **Toggle HUD** or Ctrl+H. |
+| HUD (top left) | Your money and the demo's click count. It starts hidden; toggle it with **Toggle HUD** or Ctrl+H. It stays visible over menus (`ShowOverMenus`). |
 | Cross-mod | Templates with default parameters and named outlets, a data composite (`MoneyField`), a dynamic page, exposed values and commands, and a slot filled by a contribution. |
 | C# bridge | Only when the C# example is installed: its gauge, frame, command, draw hook and model, used from data. |
 
 The pack also contributes to the C# demo: it adds a line and a button to its footer slot, hides and adds elements
-through decorations, and tries to hide a **sealed** element. That last attempt is refused on purpose and logged, to
-show sealing works.
+through decorations. With the pack's `ShowSealedRefusal` config option on (default off), it also tries to hide a
+**sealed** element; that attempt is refused on purpose and logged, to show sealing works.
 
 ## Try it yourself
 

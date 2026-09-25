@@ -1,8 +1,8 @@
 # UI Framework: Content Pack Guide
 
-Write menus, HUD widgets, settings screens and reusable components as **Content Patcher JSON**: no C# needed. The [UI Framework Examples](UI-Framework-Examples) page walks through a complete pack that uses every feature below.
+Write menus, HUD widgets, settings screens and reusable components as **Content Patcher JSON**: no C# needed. The [UI Framework Examples](UI-Framework-Examples) page walks through a complete pack that uses most features below.
 
-Since v1.3 every screen can also be written as **JSON data** instead of C#. A Content Patcher pack edits the
+Every screen can also be written as **JSON data** instead of C#. A Content Patcher pack edits the
 framework's data assets, and the framework builds each entry through its owner's own API instance: the same
 components, layout, themes, player layout, accessibility and inspector as a C# menu. Nothing about the result is
 second class. A C# mod can pick either half, or mix them: keep its UIs in JSON and hand code (commands, functions, row
@@ -15,14 +15,14 @@ sources, draw hooks, models, composites) to data by name.
 - Genuine code (custom drawing, custom components, data computed in C#) is registered once by a C# mod and
   **referenced by name** from any pack.
 
-The [example pack](UI-Framework-Examples#the-content-pack-example) is a complete pack that uses every feature below.
+The [example pack](UI-Framework-Examples#the-content-pack-example) is a complete pack that uses most features below.
 
 ## Getting started (Content Patcher pack)
 
 1. Make a Content Patcher pack whose manifest depends on the framework:
 
    ```json
-   "Dependencies": [ { "UniqueID": "6135.UIFramework", "MinimumVersion": "1.7.0" } ],
+   "Dependencies": [ { "UniqueID": "6135.UIFramework", "MinimumVersion": "1.8.0" } ],
    "ContentPackFor": { "UniqueID": "Pathoschild.ContentPatcher" }
    ```
 
@@ -72,10 +72,10 @@ validation while you type.
 |-------------------------------------|----------------------------|----------------------------------------------------------------------------------------------|
 | `Menus`                             | `<owner>/<menu id>`        | Menu options, state, events and the element tree                                             |
 | `Huds`                              | `<owner>/<hud id>`         | HUD widgets                                                                                  |
-| `Owners`                            | `<mod id>`                 | Per-owner settings: `TooltipDelayMs`, `DefaultStyle`, style `Classes`, global `Hotkeys`, `Templates` |
+| `Owners`                            | `<mod id>`                 | Per-owner settings: `TooltipDelayMs`, `DefaultStyle`, style `Classes`, global `Hotkeys`, `Templates`, `Tooltips`, `SharedState` |
 | `Sprites`                           | `<owner>/<name>`           | Named images: `Texture`, `Source`, `Border` (3x3 box), `Scale`, `Tint`                        |
-| `Composites`                        | `<ModId>.<Name>` (global)  | Data composites, usable from data and from C# `AddComposite` (v1.7)                           |
-| `Contributions`                     | `<contributor>/<name>`     | Slot contributions, event subscriptions and decorations for another mod's menu (v1.7)         |
+| `Composites`                        | `<ModId>.<Name>` (global)  | Data composites, usable from data and from C# `AddComposite`                                  |
+| `Contributions`                     | `<contributor>/<name>`     | Slot contributions, event subscriptions and decorations for another mod's menu              |
 | `TextBoxSmall` (texture)            |                            | The bundled small text box, for input `Texture` fields                                       |
 
 A C# mod's `ImportData` / `ImportDataFile` JSON is the base layer of these assets, so packs can patch it too. Any pack
@@ -95,7 +95,7 @@ unless a C# menu took its key.
 | `Title`, `Width`, `Height`, `ShowCloseButton`, `Modal`, `DimBackground`, `Anchor`, `X`, `Y`, `DrawBox`, `Padding`, `CloseOnEscape`, `PlayerLayout`, `Resizable` | The `IUIMenuOptions` of the menu |
 | `Horizontal`, `Spacing`, `Alignment`                                      | The root stack                                                                 |
 | `DefaultButton`, `CancelButton`                                           | Element ids for Enter / Escape                                                 |
-| `Hotkey`                                                                  | A toggle keybind (`"LeftControl + F8"`)                                        |
+| `Hotkey`                                                                  | A toggle keybind (`"LeftControl + F8"`); it respects `Condition` and, when the player is busy, waits until they are free |
 | `Condition`                                                               | A game state query checked whenever data opens the menu                        |
 | `State`, `StateLifetime`, `Computed`, `Watch`, `Sources`                  | See [State](#state-scopes) and [Collections](#collections)                    |
 | `Templates`, `Expose`, `Commands`                                         | See [Templates and composites](#templates-and-composites) and [Contributions](#contributions-and-decorations) |
@@ -108,15 +108,21 @@ unless a C# menu took its key.
 `State`, `Sources`, `Computed`, `Watch`, `OnUpdate` + `UpdateIntervalMs` and `Children`. Edits rebuild a HUD in place
 and keep the position the player dragged it to.
 
-**Owner entry fields** (`Owners`): `TooltipDelayMs`, `DefaultStyle` (a style), `Classes` (named styles used by
-`"Class": "header big"`, merged in order before the inline `Style`), `Hotkeys`
-(`{ "id": { "Keys": "LeftControl + J", "Condition": "...", "Actions": [ ... ] } }`) and `Templates`. The owner of a
-hybrid mod shares one context between C# and data: a field set here overrides the C# `SetTooltipDelay` /
+**Owner entry fields** (`Owners`): `TooltipDelayMs`, `DefaultStyle` (a style of literal values: `${...}` in it is
+evaluated once, with a warning), `Classes` (named styles used by `"Class": "header big"`, merged in order before the
+inline `Style`), `Hotkeys` (`{ "id": { "Keys": "LeftControl + J", "Condition": "...", "Actions": [ ... ] } }`),
+`Templates`, `Tooltips` (see [Rich tooltips and forms](#rich-tooltips-and-forms)) and `SharedState`: other mods' and
+packs' data may write this owner's `config.*` / `player.*` values (`config[owner].x`) only when it is `"true"`;
+without it only the owner's own data can (C#, the console and trigger actions outside a UI are not restricted). The
+owner of a hybrid mod shares one context between C# and data: a field set here overrides the C# `SetTooltipDelay` /
 `SetDefaultStyle`, a field left out keeps the C# value, and removing the entry restores it.
 
 **Styles** (`Style`, `DefaultStyle`, `Classes`): `Font` (`small`, `dialogue`, `tiny`), `TextColor`, `HoverColor`,
 `BoxTexture`, `BoxSource`, `BoxScale`, `Padding`, `TextShadow`, `ClickSound`, `HoverSound`. Colors are `#RRGGBB`,
-`#RRGGBBAA`, `R,G,B[,A]` or a color name.
+`#RRGGBBAA`, `R,G,B[,A]` or a color name. `Padding` is only read by `Panel`, and the box fields (`BoxTexture`,
+`BoxSource`, `BoxScale`) only by `Panel` and `Button`; containers pass their style on to their children, and
+`ui_validate` warns when a leaf element (a label, input, image...) sets a field it does not draw with. A `TextColor`
+from a style or class replaces the theme's text color (disabled text is drawn at half of it).
 
 **Image references** work everywhere a texture is taken (`Image`, button `Icon`, input `Texture`,
 `Style.BoxTexture`, toasts, tooltip icons):
@@ -147,9 +153,9 @@ are the C# API's names, and every field that takes a value also takes an express
 | `ItemImage`                                                 | `Item` (id, item query or an expression giving an item), `Quality`, `Count`, `Stack`, `Scale`, `DrawShadow`, `Alpha`, `Tint` |
 | `Checkbox`                                                  | `Label`, `Value`, `Bind`, `ClickSound`, `OnValueChanged`, `Shrink`                                   |
 | `TextInput`                                                 | `Value`, `Bind`, `Placeholder`, `MaxLength`, `Texture`, `Validate`, `OnInvalid`, `OnValueChanged`, `OnSubmit` |
-| `NumberInput`                                               | `Value`, `Bind`, `Min`, `Max`, `Step`, `Clamp`, `Decimals`, `Texture`, `Validate`, `OnInvalid`, `OnValueChanged`, `OnSubmit` |
+| `NumberInput`                                               | `Value`, `Bind`, `Min` (default 0), `Max` (default 999,999), `Step` (1), `Clamp` (default on), `Decimals`, `Texture`, `Validate`, `OnInvalid`, `OnValueChanged`, `OnSubmit` |
 | `Dropdown`                                                  | `Value`, `Bind`, `Choices`, `Labels`, `MaxVisible`, `ChoicesSource`, `ChoiceValue`, `ChoiceLabel`, `OnValueChanged`, `OnScroll`, `Shrink` |
-| `Slider`                                                    | `Value`, `Bind`, `Min`, `Max`, `Step`, `OnValueChanged`                                    |
+| `Slider`                                                    | `Value`, `Bind`, `Min` (default 0), `Max` (default 100), `Step`, `OnValueChanged`          |
 | `Switch`                                                    | `Switch` (an expression); children carry `Case`                                            |
 | `Repeat`, `List`, `DataGrid`                                | See [Collections](#collections)                                                            |
 | `Form`                                                      | See [Rich tooltips and forms](#rich-tooltips-and-forms)                                    |
@@ -190,9 +196,12 @@ structure fields `If`, `Case`, `With`, `Out`, the draw hooks `DrawExtra` / `Draw
   i18n strings. Vanilla tokens are explicit (`token('[LocalizedText ...]')`, `loc('Strings/UI:Key')`), because their
   `[...]` syntax collides with rich text.
 - **The language** has literals, paths (`menu.x`, `row.item.displayName`, `list[0]`), `+ - * / %`, comparisons,
-  `&& || !`, `?:` and string concatenation. It is sandboxed: no loops, no assignment, no reflection, capped depth and
-  size. Results are cached per screen and state change; anything volatile (`gsq`, `hovered`, C# functions and
-  models) is cached once per tick.
+  `&& || !`, `?:` and string concatenation. Brackets hold an expression (`row[menu.col]`, `list[i]`); only right
+  after `menu session player stat config el ctx model` are they a raw key (`menu[Owner/menu].x`, `el[my.id].value`).
+  It is sandboxed: no loops, no assignment, no reflection, capped depth and size. Results are cached per screen and
+  state change; anything volatile (`gsq`, `hovered`, C# functions and models) is cached once per tick.
+- **Formatting.** `format()` precisions are capped at 30 (`F31` is an error); `money()` always formats the English
+  way (`1,234g`).
 
 | Functions                  | Names                                                                                           |
 |----------------------------|-------------------------------------------------------------------------------------------------|
@@ -207,11 +216,13 @@ structure fields `If`, `Case`, `With`, `Out`, the draw hooks `DrawExtra` / `Draw
 ## State scopes
 
 State replaces getters / setters, signals and computeds. Values are kept per split-screen player and survive menu
-rebuilds and hot reloads.
+rebuilds and hot reloads. State names are case-insensitive in every scope (`menu.Count` is `menu.count`).
+`player.*` and `config.*` are stored as text and read back as a number only when the text is exactly that number's
+canonical form (`12`, `0.5`), so text such as `007` or `1.` stays text; `true` / `false` read as flags.
 
 | Root                          | What it holds                                                                                   |
 |-------------------------------|-------------------------------------------------------------------------------------------------|
-| `menu.x`                      | Per menu. `"StateLifetime": "Open"` on the menu resets it on each open (default `Session`)       |
+| `menu.x`                      | Per menu. `"StateLifetime": "Open"` on the menu resets it each time the menu really opens (not on `_Refresh` or a hot reload; default `Session`) |
 | `session.x`                   | Per owner, until the return to title                                                            |
 | `player.x`                    | `Game1.player.modData["<owner>/x"]`: saved, synced, readable by vanilla `PLAYER_MOD_DATA`         |
 | `stat.x`                      | The player's stats (vanilla `PLAYER_STAT` / `IncrementStat`)                                     |
@@ -288,8 +299,8 @@ A failing entry is logged against the owner once. `@ModId/command args` is short
 - `[6135.UIFramework_State <key>]` puts state into dialogue, mail and other tokenizable text.
 - With Content Patcher installed, `{{6135.UIFramework/State: <owner>/<key>}}` exposes state to patches (add
   `6135.UIFramework` as a dependency), e.g. `"When": { "6135.UIFramework/State: {{ModId}}/config.showNote": "true" }`,
-  so a pack's settings screen can drive its own patches. It updates at Content Patcher's normal update points (day
-  start, `patch update`).
+  so a pack's settings screen can drive its own patches. Its value only changes at Content Patcher's update points
+  (day start, location change, `patch update`), not the moment the state changes.
 
 **Map tiles:** `6135.UIFramework_OpenMenu <owner/menu>` is also a tile `Action` and a `TouchAction` (and works in
 `Data/Buildings` `ActionTiles`). An `Action` is clicked and lives on the `Buildings` layer, which only has tiles on
@@ -361,13 +372,13 @@ alone), and a DataGrid takes the same as `RowTooltip` with `row.*` in scope. Blo
 `{ "Type": "Divider" }` and `{ "Type": "Money", "Amount": "${row.price}" }`. Every block takes `"When": "expr"` and is
 only shown while it holds.
 
-**Named tooltips (1.8).** An owner's `Owners` entry can hold `"Tooltips": { "crop": { "MaxWidth": 420, "Blocks": [...] } }`,
+**Named tooltips.** An owner's `Owners` entry can hold `"Tooltips": { "crop": { "MaxWidth": 420, "Blocks": [...] } }`,
 and any `RichTooltip` / `RowTooltip` of that owner uses one with `{ "From": "crop" }` (its own blocks, if any, follow;
 its own `MaxWidth` wins). Values still evaluate in the scope that shows the tooltip, so two grids can share one
 row tooltip. Tooltips are also inherited: an image or label inside a row shows the row's tooltip, so cells do not
 need their own copy.
 
-**Live images (1.8).** An `Image`'s `Sprite` is a value like any other field: a literal reference, or a
+**Live images.** An `Image`'s `Sprite` is a value like any other field: a literal reference, or a
 `${...}` that gives a reference string, a `Texture2D` or a `Tuple<Texture2D, Rectangle>` (the usual game sprite
 pair), so a row template can show a different sprite per row (`"Sprite": "${row.Crop.Sprite}"`). A C# row's
 `Rectangle` / `Color` values work the same way in `Source` / `Tint`.
@@ -375,9 +386,10 @@ pair), so a row template can show a different sprite per row (`"Sprite": "${row.
 **Forms.** `{ "Type": "Form", "Fields": [ ... ], "ShowButtons": true, "OnSaved": [...], "OnCancelled": [...],
 "OnChanged": [...] }` is an auto-form over state: each field is `{ "Id", "Bind": "config.volume", "Kind": "Checkbox" |
 "Number" | "Integer" | "Text" | "Dropdown", "Label", "Tooltip", "Section", "Value" (default), "Min", "Max",
-"Choices", "ReadOnly", "Validate" }`. Edits write the bound value right away; Cancel restores the values of the last
-Save, and the form keeps an undo / redo history (`el[form].dirty`, `canUndo`, `canRedo`). `"Model": "settings"`
-instead of `Fields` builds the form over a C# model, exactly like `AddForm`.
+"Choices", "ReadOnly", "Validate" }` (`Kind` is one of those five; an `Integer` field's range defaults to the whole
+`int` range, a `Number` field's to -999,999..999,999). Edits write the bound value right away; Cancel restores the
+values of the last Save, and the form keeps an undo / redo history (`el[form].dirty`, `canUndo`, `canRedo`).
+`"Model": "settings"` instead of `Fields` builds the form over a C# model, exactly like `AddForm`.
 
 ## Templates and composites
 
@@ -413,7 +425,8 @@ instead of `Fields` builds the form over a C# model, exactly like `AddForm`.
 - Body ids are prefixed with the instance id (`money.title`); the instance's children keep their ids and the caller's
   scope. Inputs without `Bind` inside a body keep one value per instance. Children for an outlet the body does not
   declare are added at the end of the instance with a warning.
-- `ui_validate` reports missing `Required` arguments, unknown arguments and literals of the wrong type.
+- A parameter's `Type` is `string`, `number`, `bool` or `any` (another name is warned about and the value is used as
+  is). `ui_validate` reports missing `Required` arguments, unknown arguments and literals of the wrong type.
 
 **Data composites** (`Composites`, keyed by global name `<ModId>.<Name>`) have the same `Params` / body / outlets,
 plus `Expose`, `Commands` and `Publish`. They are registered next to C# composites, so data uses them as custom tags
@@ -433,7 +446,7 @@ rebuilds every live instance in place.
   ],
   "Expose": { "value": "args.value" },                          // el[id].value, IUIComposite.GetNumber("value")
   "Commands": { "reset": "6135.UIFramework_SetState args.value 0" }, // _Invoke #id.reset, IUIComposite.Invoke("reset")
-  "Publish": [ "changed" ]                                      // documentation of the events the body raises
+  "Publish": [ "changed" ]                                      // the events the body raises; ui_validate checks instances' "On" against it
 }
 // instance side: "On" hears the composite's events (IUIComposite.Subscribe in C#)
 { "Id": "field", "Type": "{{ModId}}.MoneyField", "value": "menu.money", "On": { "changed": "..." } }
@@ -494,6 +507,7 @@ may use it that way, and the owner's own data may write the short name.
 | `DefineDataSource("rows")` (`Count`, `Text`, `Number`, `Item`, `Refresh()`) | `"Source": "hook:ModId/rows"`, cells read `row.<field>`, `row.item`   |
 | `ExposeRows("crops", () => list.ToArray())`        | `"Source": "hook:ModId/crops"`, cells read the objects' members (`row.Profit`, `row.Item`)     |
 | `ExposeModel("settings", settings)`                | `model.settings.Day` (own data), `model[ModId/settings].Day`; `"Bind": "model.settings.Day"`; `{ "Type": "Form", "Model": "settings" }` |
+| `ExposeModelSource("settings", () => settings.Value)` | The same, with the object resolved at every read (one per split-screen player over a `PerScreen<T>`) |
 | `ExposeSignal("x", signal)`, `ExposeComputed(...)` | `@ModId/x` (read-only; data refreshes when it changes)                                        |
 | `RegisterDrawHook("glow", (b, bounds, call) => ...)` | `"DrawExtra": "ModId/glow"` (after the element's content) or `"DrawOverlay": ...` (above the menu) |
 | `DefineComposite("ModId.Gauge", ...)`              | A custom tag or `"Type": "Composite"` (see [Templates and composites](#templates-and-composites)) |
@@ -502,8 +516,11 @@ may use it that way, and the owner's own data may write the short name.
 
 - **Commands** get an `IUIDataCall`: `Args` (interpolated), `OwnerModId`, `Menu`, `Element`, `Row` (your object for
   `ExposeRows` rows, the item for item rows, a dictionary for JSON rows) and `RowIndex`, plus `Evaluate(expr)`,
-  `GetState(key)` / `SetState(key, value)` in the caller's scope. Data re-evaluates after every command.
-- **Functions** can be registered (or replaced) at any time; cached results are dropped when they are.
+  `GetState(key)` / `SetState(key, value)` in the caller's scope. Data re-evaluates after every command. Commands are
+  public: any pack, mail or trigger action can run them (`6135.UIFramework_Invoke`) with any arguments, so validate
+  `Args`, and act on the calling player's state (a command runs on the screen that raised it).
+- **Functions** can be registered (or replaced) at any time; registering one invalidates every cached data value, so
+  all data UIs re-read their values on the next tick (register again after a language change to refresh text).
 - **Models** are read by public properties and fields (case-insensitive) with the same conversions as forms (integers
   round, enums by name). An object implementing `INotifyPropertyChanged` / `INotifyCollectionChanged` refreshes data
   when it notifies; other model reads are re-evaluated once per tick. Exposed rows are read again whenever data state

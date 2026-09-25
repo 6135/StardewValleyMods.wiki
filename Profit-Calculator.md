@@ -25,7 +25,7 @@ Find out which crops, trees and artisan goods earn you the most. Pick a day, sea
    | Years | For trees and machines: how many years to count (1–10). |
    | Fertilizer type | Speeds growth and / or raises quality. |
    | Pay for seeds / fertilizer | Subtract their cost from the profit. |
-   | Max money | Only plant as many seeds as you can afford. |
+   | Max money | With **Pay for seeds** on, hides crops whose seeds cost more than this. |
    | Base stats | Ignore your professions and farming level. |
    | Cross season | Let crops keep producing into the next season(s). Off by default. |
 
@@ -34,6 +34,7 @@ Find out which crops, trees and artisan goods earn you the most. Pick a day, sea
    drop counts, quality chances, and what the crop is sold as.
 
 Press **Escape** to go back. You can drag, collapse and resize the windows; their position is remembered per save.
+In split-screen, each player has their own settings and results.
 
 ### Machines
 
@@ -62,7 +63,7 @@ Change them in Generic Mod Config Menu, or in `Mods/ProfitCalculator/config.json
 | Setting | Default | Meaning |
 |---------|---------|---------|
 | `HotKey` | `F8` | Opens the calculator. |
-| `ToolTipDelay` | `30` | How long to hover before the tooltip shows (higher is slower). |
+| `ToolTipDelay` | `30` | How long to hover before the tooltip shows, in frames (60 = 1 second). |
 
 The look of the windows (theme, text size) comes from [UI Framework's settings](UI-Framework#configuration) and applies
 to every mod that uses it.
@@ -109,16 +110,15 @@ Crops the game data doesn't describe go in `Mods/6135.ProfitCalculator/ManualCro
     "MaxHarvestsIncreasePerFarmingLevel": 0,
     "ExtraHarvestChance": 0.0,
     "HasQuality": true,                 // affected by quality
-    "AcceptsFertilizer": true,
-    "IsPaddyCrop": false,               // grows faster near water
-    "IsRaisedCrop": false,              // accepted but unused
-    "IsBushCrop": false,                // accepted but unused
-    "IsGiantCrop": false                // accepted but unused
+    "AcceptsFertilizer": true,          // false ignores fertilizer entirely: no speed, quality or cost
+    "IsPaddyCrop": false                // grows faster near water
   }
 }
 ```
 
-You can also edit the mod's own `assets/ManualCrops.json` and `assets/SeedPrices.json` files directly.
+You can also edit the mod's own `assets/ManualCrops.json` and `assets/SeedPrices.json` files directly. Content Patcher
+edits made while a save is loaded (to `ManualCrops`, `Data/Crops`, `Data/FruitTrees` or `Data/WildTrees`) apply from
+the next calculation (or the next day).
 
 ### C# API
 
@@ -148,5 +148,18 @@ For the full set of fields, edit the `ManualCrops` asset rather than using the A
   instead of C# code; the C# side only supplies what it computes (the settings model, produce types, result rows, the
   Calculate / Reset commands and the translation and formatting functions).
 - Results show each crop's own sprite, and hovering any part of a row (including the sprite) shows its details.
+- Split-screen: each player has their own settings and results.
+- One broken (usually modded) plant is skipped and logged instead of stopping the whole calculation.
+- Content Patcher edits to crops, trees, shops, machines, `ManualCrops` and `SeedPrices` made while a save is loaded
+  now apply without reloading the save.
+- Fixed the farming-level bonus to the maximum harvest (`HarvestMaxIncreasePerFarmingLevel`); vanilla crops are
+  unaffected.
+- The default Max money is the player's own wallet when the farm uses separate wallets.
+- `"AcceptsFertilizer": false` on a manual crop now ignores fertilizer entirely (quality and cost too).
+- API: `SetSeedPrice(id, -1)` restores the shop price in the loaded save; `AddCrop` / `RemoveCrop` update the machine
+  list right away.
+- The tooltip delay option says its unit (frames, 60 = 1 second); French translations for the tree and machine
+  features.
 - Requires UI Framework 1.8.0 or later.
-- Removed: the old C# screens, the `UseDataUI` option that switched between them, and `Utils.IsTreeProduceType`.
+- Removed: the old C# screens, the `UseDataUI` option that switched between them, the unused manual crop fields
+  `IsRaisedCrop` / `IsBushCrop` / `IsGiantCrop` (ignored if present), and several unused `Utils` helpers.

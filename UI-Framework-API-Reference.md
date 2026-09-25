@@ -208,7 +208,7 @@ padded area):
 | `bool Wrap`         | Wrap to the available width (or to `IUIElement.Width`). |
 | `UIAlign TextAlign` | Horizontal text alignment inside the label's bounds.    |
 | `float Scale`       | Text scale.                                             |
-| `bool RichText`     | Parse markup in `Text`: `[color=#RRGGBB]...[/color]` (or `red`, `green`, `blue`, `gray`), `[b]...[/b]`, `[icon=(O)24]`, `[link=name]...[/link]`; `[[` / `]]` are literal brackets. Default `false`. |
+| `bool RichText`     | Parse markup in `Text`: `[color=...]...[/color]` (`#RRGGBB[AA]`, `R,G,B[,A]`, an XNA color name or `grey`), `[b]...[/b]`, `[icon=(O)24]`, `[link=name]...[/link]`; `[[` / `]]` are literal brackets. Default `false`. |
 | `Action<string> OnLink` | Raised with the link name when a `[link=name]` span is clicked (`RichText` only).             |
 
 `IUIImage : IUIElement` (a texture, or a region of one):
@@ -264,7 +264,7 @@ padded area):
 | `double Value`                         | Current value.                                                                        |
 | `double Min`, `Max`                    | Range.                                                                                |
 | `double Step`                          | Increment for Up/Down and the wheel.                                                  |
-| `bool Clamp`                           | Keep the value inside `Min` / `Max`.                                                  |
+| `bool Clamp`                           | Keep the value inside `Min` / `Max`. While typing, a number still short of the range ("1" on the way to "12" with a minimum of 5) stays uncommitted; Enter and focus loss commit it clamped. |
 | `int Decimals`                         | Decimal places accepted / displayed (0 = integers only).                              |
 | `Func<double, bool> Validate`          | Called with the prospective new value before it is applied; return `false` to reject. |
 | `Texture2D Texture`                    | Custom box texture (`null` = vanilla text box).                                       |
@@ -280,7 +280,7 @@ padded area):
 | `string SelectedValue`                 | Value of the selected choice.                                |
 | `int MaxVisible`                       | Rows shown at once when open (the list scrolls beyond that, with a scroll indicator). |
 | `bool IsOpen`                          | Whether the list is open.                                    |
-| `void Open()`, `void Close()`          | Open / close the list.                                       |
+| `void Open()`, `void Close()`          | Open / close the list. A list opened with the mouse holds focus while open (the arrows move the highlight) and gives it back when it closes. |
 | `void RefreshChoices()`                | Re-evaluate the choices / labels delegates.                  |
 | `int ChoiceCount`                      | Number of choices.                                           |
 | `string GetChoice(int index)`          | Value at `index`.                                            |
@@ -472,7 +472,7 @@ Create with `CreateTooltip()` and assign to `IUIElement.RichTooltip`.
 | `IUITooltip Line(Func<string> text, Color color)`           | A line of (rich) text in `color`.                                         |
 | `IUITooltip Icon(Texture2D texture, Rectangle? source, float scale)` | A block icon drawn on its own row.                               |
 | `IUITooltip Item(string qualifiedItemId)`                   | A vanilla item's sprite and display name on one row (qualified id, e.g. `(O)24`). |
-| `IUITooltip ItemInstance(Func<Item> item)` (v1.2)           | An item instance's sprite, drawn with `drawInMenu` so tints are kept, and its display name. Null skips the row. |
+| `IUITooltip ItemInstance(Func<Item> item)`                  | An item instance's sprite, drawn with `drawInMenu` so tints are kept, and its display name. Null skips the row. |
 | `IUITooltip Divider()`                                      | A horizontal rule.                                                        |
 | `IUITooltip Money(Func<int> amount)`                        | A coin icon followed by the amount, like vanilla shop tooltips.           |
 | `IUITooltip MaxWidth(int px)`                               | Wrap lines wider than this many UI pixels (0 = only the screen limits the width). |
@@ -491,11 +491,11 @@ Create with `CreateTooltip()` and assign to `IUIElement.RichTooltip`.
 | `bool Resizable`                        | The divider right of the header can be dragged to resize the column.                                             |
 | `int MinWidth`                          | Smallest width in UI pixels (resize floor, also applied to the resolved track).                                  |
 | `UIAlign Align`                         | Horizontal alignment of the header and of the default text cells.                                                |
-| `Func<int, string> Text`                | Cell text for a row index (used when `BuildCell` is `null`; also the default sort key).                          |
+| `Func<int, string> Text`                | Cell text for a row index (used when `BuildCell` is `null`; also the default sort key). A delegate that throws is muted for that row only. |
 | `Func<int, string> SortKey`             | String sort key for a row index (`null` = sort by `Text`). Ignored when `SortNumber` is set.                     |
 | `Func<int, double> SortNumber`          | Numeric sort key for a row index; when set the column sorts numerically.                                         |
 | `Action<int, IUIContainer> BuildCell`   | Custom cell renderer: build elements into the cell container instead of a text label.                            |
-| `Func<int, string> CellTooltip`         | Tooltip for a cell (`null` = none; an empty string hides the tooltip for that row).                              |
+| `Func<int, string> CellTooltip`         | Tooltip for a cell (`null` = none; an empty string hides the tooltip for that row). A delegate that throws is muted for that row only. |
 
 `IUIDataGrid : IUIContainer` (virtualized table with a header row, sortable / resizable columns, filtering, row
 selection and keyboard navigation; rows are addressed by their **underlying** index, sorting and filtering only
@@ -594,7 +594,7 @@ A HUD widget (see [HUD widgets and toasts](UI-Framework-CSharp-Guide#hud-widgets
 | `int X`, `int Y`                  | Offset added to the anchor position (positive = right / down); verbatim position for `Explicit`. |
 | `int? Width`, `int? Height`       | Fixed size, or `null` to fit content.                                                |
 | `bool DrawBox`                    | Draw a vanilla panel box with padding behind the content (default `true`).           |
-| `bool ShowOverMenus` (1.8)        | Keep the widget drawn on top of an open menu, like toasts (default `false`: hidden while a menu is open). It takes no input over a menu. |
+| `bool ShowOverMenus`              | Keep the widget drawn on top of an open menu, like toasts (default `false`: hidden while a menu is open). It takes no input over a menu. |
 | `float Opacity`                   | Opacity of the box, 0..1 (default 1); content is always opaque.                      |
 | `bool Interactive`                | Receive hover / clicks while no menu is open and let the player drag the widget.     |
 | `Func<bool> ShowWhen`             | Evaluated every tick; `false` hides the widget (`null` = always).                    |
@@ -609,7 +609,7 @@ Entry point. One instance per consumer mod; every id you register is private to 
 
 | Member                                                                                                                                                | Description                                                                                           |
 |-------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------|
-| `string ApiVersion`                                                                                                                                   | Semantic version of this API (`1.7.0`).                                                               |
+| `string ApiVersion`                                                                                                                                   | Semantic version of the installed framework (its manifest version).                                   |
 | `IUIMenuOptions CreateMenuOptions()`                                                                                                                  | New options bag with the defaults listed under `IUIMenuOptions`.                                      |
 | `IUIMenu CreateMenu(string id, IUIMenuOptions options)`                                                                                               | Create (or replace) a menu.                                                                           |
 | `IUIMenu CreateMenu(string id)`                                                                                                                       | Create a menu with default options.                                                                   |
@@ -632,7 +632,7 @@ Entry point. One instance per consumer mod; every id you register is private to 
 | `IUINumberInput AddNumberInput(IUIContainer parent, string id, Func<double> get, Action<double> set, double min, double max, double step, bool clamp)` | Add a bound number input (`min` / `max` are swapped if reversed).                                     |
 | `IUIDropdown AddDropdown(IUIContainer parent, string id, Func<string[]> choices, Func<string[]> labels, Func<string> get, Action<string> set)`         | Add a bound dropdown; `labels` may be `null` to display the values.                                   |
 | `IUISlider AddSlider(IUIContainer parent, string id, Func<double> get, Action<double> set, double min, double max)`                                   | Add a bound slider (`min` / `max` are swapped if reversed).                                           |
-| `IUISpacer AddSpacer(IUIContainer parent, string id, int width, int height)`                                                                          | Add empty space (negative sizes become 0).                                                            |
+| `IUISpacer AddSpacer(IUIContainer parent, string id, int width, int height)`                                                                          | Add empty space; a width or height of 0 (or less) leaves that axis unset, so the spacer (or its `Line`) stretches. |
 | `IUIElement AddCustom(IUIContainer parent, string id, IUICustomComponent implementation)`                                                             | Add a consumer-implemented component.                                                                 |
 | `IUIElement Find(IUIMenu menu, string id)`                                                                                                            | Find an element by id anywhere in the menu, or `null`.                                                |
 | `void Remove(IUIElement element)`                                                                                                                     | Detach an element from its parent.                                                                    |
@@ -644,7 +644,7 @@ Entry point. One instance per consumer mod; every id you register is private to 
 | `IUIStyle CreateStyle()`                                                                                                                              | New empty style.                                                                                      |
 | `void SetDefaultStyle(IUIStyle style)`                                                                                                                | Default style for every element this consumer creates (`null` = theme).                               |
 
-v1.1 additions, in the order they appear in the file (a consumer's copy may include a subset):
+Slots, composites, themes, accessibility, data grids, signals, forms, HUDs and toasts, in the order they appear in the file:
 
 | Member                                                                                                                                                | Description                                                                                           |
 |-------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------|
@@ -660,7 +660,7 @@ v1.1 additions, in the order they appear in the file (a consumer's copy may incl
 | `void Publish(IUIMenu menu, string eventName)`                                                                                                        | Raise an event of one of your menus to every contributor that subscribed to it; each handler is guarded. |
 | `void OnScreenBuilt(string ownerModId, string menuId, Action<IUIMenu> decorate)`                                                                      | Inspect and adjust a menu after it is built: runs every time it opens, after all slot contributions and before layout; sealed elements are hidden from it. One decorator per (mod, menu); `null` removes it. |
 | `IUICompositeArgs CreateCompositeArgs()`                                                                                                              | Create an empty argument bag for `AddComposite`.                                                      |
-| `void DefineComposite(string name, Action<IUICompositeHost, IUICompositeArgs> build)`                                                                 | Register a reusable composite under a global name (convention `"<ModId>.<Name>"`); defining an existing name replaces it. |
+| `void DefineComposite(string name, Action<IUICompositeHost, IUICompositeArgs> build)`                                                                 | Register a reusable composite under a global name (prefix it with your mod id: `"<ModId>.<Name>"`); defining one of your names again replaces it, a name another mod defined is refused (logged as a warning). |
 | `bool HasComposite(string name)`                                                                                                                      | Whether a composite with that name is defined (by any mod).                                           |
 | `string[] ListComposites()`                                                                                                                           | Names of every defined composite.                                                                     |
 | `void UndefineComposite(string name)`                                                                                                                 | Remove a composite this mod defined (definitions of other mods are left alone).                       |
@@ -699,44 +699,34 @@ v1.1 additions, in the order they appear in the file (a consumer's copy may incl
 | `void ShowToastWithIcon(string text, Texture2D icon, Rectangle? source, int durationMs)`                                                              | Show a notification with an icon (`source` `null` = whole texture).                                   |
 | `void ResetPlayerLayout(IUIMenu menu)`                                                                                                                | Forget the player's saved position / size / collapsed state for `menu` and restore the values you set. |
 
-v1.2 additions:
+Item images:
 
 | Member | Description |
 |--------|-------------|
 | `IUIItemImage AddItemImage(IUIContainer parent, string id, Func<Item> item, float scale)` | An item instance drawn with the game's `drawInMenu`, so flavored goods (wine, jelly, pickles) keep their color tint. `item` is read every frame; null draws nothing. 16 x 16 at scale 1. |
 | `IUITooltip.ItemInstance(Func<Item> item)` | Tooltip row with an item instance's sprite (tint kept) and display name, e.g. "Starfruit Wine". |
 
-v1.6 additions (the C# bridge of data UIs; see [C# bridge and hybrid mods](UI-Framework-Content-Pack-Guide#c-bridge-and-hybrid-mods)):
+The C# bridge of data UIs (see [C# bridge and hybrid mods](UI-Framework-Content-Pack-Guide#c-bridge-and-hybrid-mods)):
 
 | Member | Description |
 |--------|-------------|
 | `bool RunAction(string action)` | Run one trigger action (vanilla, `6135.UIFramework_*`, another mod's, or `@owner/command args`) in your mod's scope; false (logged) when it failed. |
-| `void ImportData(string json)` | Import data UIs (`Menus`, `Huds`, `Sprites`, `Owner`) as the base layer of the data assets; keys without an owner get your mod id. Adds / replaces entries. The menus are built before it returns (1.8), so `GetMenu` / `BindToggleHotkey` work on the next line. |
+| `void ImportData(string json)` | Import data UIs (`Menus`, `Huds`, `Sprites`, `Owner`) as the base layer of the data assets; keys without an owner get your mod id. Adds / replaces entries. The menus are built before it returns, so `GetMenu` / `BindToggleHotkey` work on the next line. |
 | `void ImportDataFile(string path, bool watch)` | Import a JSON file by full path (`Path.Combine(helper.DirectoryPath, "assets/ui.json")`); with `watch` it is re-imported when saved and open menus rebuild in place. |
-| `void RegisterCommand(string name, Action<IUIDataCall> run)` | A command data runs with `@ModId/name args` or `6135.UIFramework_Invoke ModId/name`. |
+| `void RegisterCommand(string name, Action<IUIDataCall> run)` | A command data runs with `@ModId/name args` or `6135.UIFramework_Invoke ModId/name`. Any data can call it with any arguments, so validate `Args`. |
 | `void UnregisterCommand(string name)` | Remove a command. |
-| `void RegisterFunction(string name, Func<string[], string> function)` | A function expressions call as `@ModId/name(...)`. |
+| `void RegisterFunction(string name, Func<string[], string> function)` | A function expressions call as `@ModId/name(...)`. Registering (or registering again) invalidates every cached data value. |
 | `IUIDataSource DefineDataSource(string name)` | A C# row source (`hook:ModId/name`): set `Count`, `Text`, `Number`, `Item`; call `Refresh()` when rows change. |
 | `void ExposeSignal(string name, IUISignal signal)` / `void ExposeComputed(string name, IUIComputed computed)` | Read-only values `@ModId/name`; data refreshes when they change. |
-| `void ExposeModel(string name, object model)` | A plain object read (and bound, and edited by a `Form`) by reflection: `model.name.Path` / `model[ModId/name].Path`. Null removes it. |
-| `void ExposeRows(string name, Func<object[]> rows)` | A list of plain objects as a row source (`hook:ModId/name`, cells read `row.Member`). |
+| `void ExposeModel(string name, object model)` | A plain object read (and bound, and edited by a `Form`) by reflection: `model.name.Path` / `model[ModId/name].Path`. One object serves every split-screen player. Null removes it. |
+| `void ExposeModelSource(string name, Func<object> model)` | Like `ExposeModel`, but `model` is called at every read, so each split-screen player can see their own object (`() => settings.Value` over a `PerScreen<T>`). A `Form` edits the object returned when it was built. Null removes it. |
+| `void ExposeRows(string name, Func<object[]> rows)` | A list of plain objects as a row source (`hook:ModId/name`, cells read `row.Member`); read on the screen that shows the rows, so return the current player's rows. |
 | `void RegisterDrawHook(string name, Action<SpriteBatch, Rectangle, IUIDataCall> draw)` | Custom drawing for data elements' `DrawExtra` / `DrawOverlay`. |
 | `IUISignal DataState(string key)` | A live signal view of a data state value (`session.x`, `config.x`, `menu[owner/menu].x`...) on the current screen. |
 
 `IUIDataCall`: `Name`, `Args`, `OwnerModId`, `Menu`, `Element`, `Row`, `RowIndex`, `Evaluate(expression)`,
 `GetState(key)`, `SetState(key, value)`. `IUIDataSource`: `Name`, `Count`, `Text` (`(row, field) → text`, null =
 unknown field), `Number` (`(row, field) → number`, used when `Text` is unset or gives null), `Item`, `Refresh()`.
-
-v1.8 additions:
-
-| Member | Description |
-|--------|-------------|
-| `bool IUIHud.ShowOverMenus` | Keep a HUD widget drawn on top of an open menu (like toasts) instead of hiding it; it takes no input over a menu. |
-
-v1.8 behaviour changes (no new members): click-once controls (buttons, checkboxes, dropdowns, sliders) no longer keep
-keyboard focus after a mouse click; tooltips are inherited from the nearest ancestor that has one; `ImportData` /
-`ImportDataFile` build the imported menus before returning, and `ImportDataFile` takes a full path
-(`Path.Combine(helper.DirectoryPath, ...)`).
 
 `IUIItemImage` adds `Item` (`Func<Item>`), `Scale`, `Stack` (`UIItemStack.Hide` / `Quality` / `NumberAndQuality`),
 `DrawShadow`, `Alpha` and `Tint` to the usual `IUIElement` members (overlays are hidden below 32 px, scale 2). With an explicit width / height the item is
@@ -745,7 +735,7 @@ drawn as a square fitting the bounds.
 Argument checks: ids must be non-empty; `parent` must be a container created by the framework and must belong to
 one of *your* menus (adding to another mod's menu throws `InvalidOperationException`, unless you are a slot
 contributor adding to the container you were handed, a registered decorator adding outside a sealed subtree, or the
-defining mod of a composite adding to its host); `itemCount`, `buildRow`, `choices`, `onPressed`, `rowCount`,
+defining mod of a composite adding to or removing from its host); `itemCount`, `buildRow`, `choices`, `onPressed`, `rowCount`,
 `model`, `compute`, the `build` callbacks of `ContributeTo` / `DefineComposite` / `AddCustom`, the bound elements and
 sources of `Bind*` and custom `implementation` must not be `null` (`OnScreenBuilt` accepts `null` to remove a
 decorator).
