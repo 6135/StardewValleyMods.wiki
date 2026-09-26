@@ -1,7 +1,8 @@
 # UI Framework: Examples
 
 Two example mods show most [UI Framework](UI-Framework) features in action. They're for mod authors; players don't
-need them. Install both to see how C# and data work together.
+need them. Install both to see how C# and data work together. Both are optional files on the
+[UI Framework Nexus page](https://www.nexusmods.com/stardewvalley/mods/52945).
 
 | Example | Built with | Open it |
 |---------|------------|---------|
